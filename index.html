@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 타임캡슐</title>
+<meta name="description" content="하루 한 장씩 색깔 쪽지를 유리병에 넣고, 12월 31일에 랜덤으로 뽑아 보는 타임캡슐.">
+<meta property="og:title" content="타임캡슐"><meta property="og:description" content="하루 한 장, 색깔 쪽지를 넣고 12월 31일에 열어요."><meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="타임캡슐"><meta name="theme-color" content="#fbfcfb">
+<style>
+/* Avocadong: Copyright (c) 2026, Lee Heebae (Pear Type Foundry), SIL Open Font License 1.1, https://openfontlicense.org */
+@font-face{font-family:Avocadong;src:url(avocadong.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--ink:#26363f;--main:#8ba1ac;--deep:#4d6673;--p:#eba3b0;--y:#edcb62;--s:#8cc8e6;--w:#f1e7d0}
+*{box-sizing:border-box;min-width:0;border-radius:0}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:21px/1.5 Avocadong,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip;background:linear-gradient(#8ba1ac38 1px,#0000 1px) 0 0/14px 14px,linear-gradient(90deg,#8ba1ac38 1px,#0000 1px) 0 0/14px 14px,#fbfcfb}
+h1,h2,h3,p{margin:0;font-weight:400}h1{font-size:clamp(46px,6vw,68px);line-height:1}h2{font-size:34px;line-height:1.1}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:46px;padding:6px 18px;border:2px solid var(--deep);background:#fff;cursor:pointer}
+.go{background:var(--deep);color:#fff}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main{max-width:1160px;margin:auto;padding:clamp(20px,3.5vw,44px) max(3vw,16px) 28px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px clamp(20px,3.5vw,48px);align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:6px 24px}
+#dday{font-size:28px}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<header><div><h1><span id="yr">2027</span> 타임캡슐</h1><p id="sub">하루에 한 장, 색실을 골라 넣어요.</p></div><p id="dday"></p></header>
+
+<style>
+#chart{display:block;width:100%;height:auto;background:#fff;border:2px solid var(--deep)}
+@keyframes drop{from{transform:translateY(-240px)}to{transform:none}}.drop{animation:drop .9s steps(20)}
+#past{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+</style>
+<div><svg id="chart" viewBox="0 0 480 560" role="img" aria-label="쪽지가 담긴 유리병"></svg><div id="past"></div></div>
+
+<style>
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#tabs button{background:var(--c);border-bottom:0;padding:8px 2px}#tabs button+button{border-left:0}
+#tabs button[aria-pressed=false]{background:#fff;box-shadow:inset 0 10px 0 var(--c)}
+#paper{background:#fff;border:2px solid var(--deep)}
+#paper::before,#paper::after{content:"";display:block;height:24px;background:conic-gradient(var(--c) 25%,#fff 0 50%,var(--c) 0 75%,#fff 0) 0 0/24px 24px;border-block:2px solid var(--deep);border-top-width:0}
+#paper::after{border-width:2px 0 0}
+#body{padding:clamp(14px,2.2vw,26px);display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#paper textarea,#paper input[type=text]{width:100%;border:0;border-bottom:2px solid var(--main);background:none;padding:4px 2px;font-size:24px}
+#paper textarea{display:block;min-height:204px;padding:0 2px;border:0;resize:vertical;line-height:34px;background:repeating-linear-gradient(#0000 0 32px,#8ba1ac88 32px 34px) local}
+#paper ::placeholder{color:#5d7481;opacity:1}#paper label{display:block}
+#date{border:0;background:none;min-height:44px}
+#white{display:grid;gap:10px}
+#paper #pick{display:grid;place-items:center;min-height:130px;border:2px dashed var(--deep);cursor:pointer;text-align:center}
+#pick:focus-within{outline:3px solid var(--deep)}#pick img{display:block;max-width:100%;max-height:220px}
+#photo{position:absolute;opacity:0;width:1px;height:1px}#msg{min-height:32px}
+</style>
+<form id="form"><div id="tabs"></div><div id="paper"><div id="body">
+ <div class="row" style="justify-content:space-between"><h2 id="ct"></h2><input type="date" id="date" aria-label="날짜"></div>
+ <p id="cd"></p>
+ <div id="toRow"><label for="to">누구에게</label><input type="text" id="to" maxlength="60" placeholder="이름을 안 적어도 돼요"></div>
+ <textarea id="txt" maxlength="3000" aria-label="쪽지 내용"></textarea>
+ <div id="white"><label id="pick"><input type="file" id="photo" accept="image/*"><span id="pv"></span></label>
+  <div><label for="l1">이달의 노래</label><input type="text" id="l1" maxlength="200"></div>
+  <div><label for="l2">새로 알게 된 것</label><input type="text" id="l2" maxlength="300"></div>
+  <div><label for="l3">다음 달엔 덜 할 것</label><input type="text" id="l3" maxlength="300"></div></div>
+ <div class="row"><button class="go" id="save"></button><button type="button" id="hint">뭐 쓰지?</button><button type="button" id="undo" hidden>방금 쪽지 꺼내기</button><button type="button" id="cancel" hidden>그대로 두기</button><button type="button" id="del" hidden>쪽지 버리기</button></div>
+ <p id="msg" role="status"></p>
+</div></div></form>
+<style>
+#draw{display:grid;gap:16px}#draw .note{padding:22px;border-top-width:30px;min-height:300px;align-content:start}#draw .note p{font-size:32px}
+#draw progress{appearance:none;width:100%;height:16px;border:2px solid var(--deep);background:#fff}#draw progress::-webkit-progress-bar{background:#fff}#draw progress::-webkit-progress-value{background:var(--main)}#draw progress::-moz-progress-bar{background:var(--main)}
+@keyframes unfold{from{clip-path:inset(0 0 100%);transform:translateY(60px)}40%{clip-path:inset(0 0 70%);transform:none}to{clip-path:inset(0)}}
+.fresh{animation:unfold .8s steps(12)}
+</style>
+<section id="draw" aria-live="polite" hidden></section>
+
+<style>
+#opened{grid-column:1/-1}.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin:14px 0 34px;align-items:start}
+.note{background:#fff;border:2px solid var(--deep);border-top:16px solid var(--c);padding:14px;display:grid;gap:6px}.note p{white-space:pre-wrap;font-size:24px;line-height:1.4}.note img{width:100%;display:block}
+</style>
+<section id="opened" hidden></section>
+<style>
+#keep{grid-column:1/-1;border-top:2px solid var(--deep);padding-top:14px;display:grid;gap:10px}#file{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<section id="keep"><p>쪽지는 이 기기의 브라우저 안에만 저장돼요. 브라우저 기록을 지우면 쪽지도 사라지니 가끔 백업해 두세요.</p><p id="ios" hidden>아이폰에서는 먼저 공유 버튼에서 홈 화면에 추가하고, 그 아이콘으로 열어 쪽지를 넣어 주세요. 사파리에서 넣은 쪽지는 홈 화면 앱으로 이어지지 않아요.</p>
+<div class="row"><button type="button" id="out">백업 저장</button><button type="button" id="in">백업 불러오기</button><input type="file" id="file" accept=".json,application/json" tabindex="-1" aria-label="백업 파일"><span id="bmsg" role="status"></span></div></section>
+</main>
+<script>
+{
+// 저장소: 쪽지와 사진을 이 기기의 IndexedDB에만 보관해요. 서버로 보내는 것은 없어요.
+const pics=new Map,uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const openDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('time-capsule',1);q.onupgradeneeded=()=>{q.result.createObjectStore('notes');q.result.createObjectStore('photos')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const store=d=>{
+ const run=(n,m,f)=>new Promise((ok,no)=>{const t=d.transaction(n,m),q=f(t.objectStore(n));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)});
+ const all=async n=>{const [k,v]=await Promise.all([run(n,'readonly',s=>s.getAllKeys()),run(n,'readonly',s=>s.getAll())]);return k.map((x,i)=>[x,v[i]])};
+ const ch='BroadcastChannel' in window?new BroadcastChannel('time-capsule'):null;let cb=()=>{};
+ const sync=async()=>{for(const [k,v] of await all('photos'))if(!pics.has(k))pics.set(k,URL.createObjectURL(new Blob([v.buf],{type:v.type})));cb(await all('notes'))};
+ if(ch)ch.onmessage=sync;
+ const changed=async()=>{ch?.postMessage(1);await sync()};
+ return{all,changed,watch:f=>{cb=f;return sync()},put:(n,k,v)=>run(n,'readwrite',s=>s.put(v,k)),
+  doc:(id=uid())=>({id,set:async v=>{await run('notes','readwrite',s=>s.put(v,id));await changed()},delete:async()=>{await run('notes','readwrite',s=>s.delete(id));await changed()}}),
+  upload:async b=>{const id=uid();const buf=await b.arrayBuffer();await run('photos','readwrite',s=>s.put({buf,type:b.type},id));return{id}},
+  delete:async id=>{await run('photos','readwrite',s=>s.delete(id));URL.revokeObjectURL(pics.get(id));pics.delete(id)}};
+};
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const C={
+ p:{n:'분홍',t:'좋았던 일',d:'좋은 일이 생긴 날 밤에 한 장. 아주 작은 일도 좋아요.',h:['오늘 웃었던 순간은 언제였나요?','오늘 먹은 것 중 제일 맛있었던 건?','누가 해 준 말이 마음에 남았나요?','오늘 하늘, 날씨, 길에서 본 것 하나','별일 없어서 좋았던 점은?','오늘의 나에게 고마운 것 하나']},
+ y:{n:'노랑',t:'떨렸지만 해낸 일',d:'한 달에 하나면 돼요. 얼마나 떨렸는지도 같이 적어요.',h:['처음 해 본 일이 있었나요?','미루다가 드디어 한 일은?','하기 직전에 어떤 기분이었나요?','용기 내서 꺼낸 말이 있었나요?','하고 나니 생각보다 어땠나요?']},
+ s:{n:'하늘',t:'끝내 못 한 말',d:'보내지 않을 거라 더 솔직해도 돼요. 보낼지는 12월 31일에 정해요.',h:['고맙다고 못 한 사람이 있나요?','미안하다는 말을 삼킨 적은?','연락이 끊겼지만 궁금한 사람은?','1년 뒤의 나에게 하고 싶은 말','요즘 가장 큰 걱정에게 한마디']},
+ w:{n:'흰색',t:'이달의 한 장',d:'매달 마지막 날, 사진 한 장과 뒷면 세 줄.',h:[]}};
+const K=Object.keys(C),pad=n=>String(n).padStart(2,'0'),day=(d=new Date)=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const yOf=s=>Math.max(2027,+s.slice(0,4)),nice=s=>{const [y,m,d]=s.split('-').map(Number);return `${y}년 ${m}월 ${d}일 ${'일월화수목금토'[new Date(y,m-1,d).getDay()]}요일`};
+let notes=[],col=null,assets=null,ready=false,c='p',edit=null,file=null,oldPhoto=null,touched=false,openY=0,dropId=null,busy=false,last=day(),hi=0,blobUrl=null,sure=false,seen=[],done=false,fresh=false;
+const load=y=>{seen=[];done=false;try{const d=JSON.parse(localStorage.getItem('capsule-draw-'+y));if(d){seen=d.seen||[];done=!!d.done}}catch{}},keep=()=>{try{localStorage.setItem('capsule-draw-'+openY,JSON.stringify({seen,done}))}catch{}};
+const rest=()=>notes.filter(o=>o.y===openY&&!seen.includes(o.id));
+const pull=()=>{const L=rest();if(L.length){seen.push(L[Math.floor(Math.random()*L.length)].id);fresh=true}else done=true;keep()};
+const say=t=>$('msg').textContent=t;
+$('tabs').innerHTML=K.map(k=>`<button type="button" id="tab-${k}" data-k="${k}" style="--c:var(--${k})">${C[k].n}</button>`).join('');
+const latest=()=>notes.filter(o=>day(new Date(o.at))===day()).at(-1);
+function paint(){
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===c);
+ $('form').style.setProperty('--c',`var(--${c})`);$('ct').textContent=C[c].t;$('cd').textContent=C[c].d;
+ $('toRow').hidden=c!=='s';$('white').hidden=c!=='w';$('txt').hidden=c==='w';$('hint').hidden=c==='w'||!!edit;
+ $('txt').placeholder=C[c].h[0]||'';$('save').textContent=edit?'고쳐서 다시 넣기':'병에 넣기';
+ $('cancel').hidden=$('del').hidden=!edit;$('undo').hidden=!!edit||!latest();sure=false;$('del').textContent='쪽지 버리기';
+}
+function photo(){
+ if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
+ const src=file?(blobUrl=URL.createObjectURL(file)):oldPhoto?(pics.get(oldPhoto)||''):'';
+ if(src){const i=new Image;i.src=src;i.alt='고른 사진';$('pv').replaceChildren(i)}else $('pv').textContent='이달의 사진 한 장 고르기';
+}
+function clear(){for(const i of ['txt','to','l1','l2','l3','photo'])$(i).value='';file=oldPhoto=edit=null;touched=false;$('date').value=day();photo();paint()}
+
+
+const DIG=['###|#.#|#.#|#.#|###','.#.|##.|.#.|.#.|###','###|..#|###|#..|###','###|..#|###|..#|###','#.#|#.#|###|..#|..#','###|#..|###|..#|###','###|#..|###|#.#|###','###|..#|..#|..#|..#','###|#.#|###|#.#|###','###|#.#|###|..#|###'];
+const CAT='..#.....#.....|..##...##.....|..#######.....|..#.###.#.....|..#######.....|..###.###.....|...#####......|...#####......|..#######.....|..########....|.#########...#|.#########...#|.##########..#|.##########..#|.##########.##|.###.######.#.|.###.########.|.###.#######..|####.#######..';
+const HEART='.#.#.|#####|#####|.###.|..#..',FISH='#...###..|##.#####.|.#####.##|##.#####.|#...###..',DIA='.#.|#.#|.#.';
+const FILL={m:'#8ba1ac',k:'#4d6673',g:'#e3ebee',p:'#eba3b0',P:'#cf7688',y:'#edcb62',Y:'#cba239',s:'#8cc8e6',S:'#5a9fc4',w:'#f1e7d0',W:'#cdbd98'};
+const cells=a=>a.map(([x,y,f])=>`<rect x="${x*10}" y="${y*10}" width="10" height="10" fill="${FILL[f]}"/>`).join('');
+function chart(list,Y){
+ const A=[],put=(s,x,y,f)=>s.split('|').forEach((r,j)=>[...r].forEach((v,i)=>v==='#'&&A.push([x+i,y+j,f]))),bar=(x,y,n,f)=>{for(let i=0;i<n;i++)A.push([x+i,y,f])};
+ bar(0,1,48,'m');for(let x=1;x<48;x+=8){put(HEART,x,3,'m');A.push([x+6,5,'k'])}bar(0,9,48,'m');for(let x=0;x<48;x+=4){A.push([x,11,'m'],[x+1,10,'m'],[x+2,11,'m'])}
+ bar(0,45,48,'k');for(let x=1;x<48;x+=12){put(FISH,x,47,'m');A.push([x+10,49,'m'])}bar(0,53,48,'m');for(let x=0;x<48;x+=2)A.push([x,54,'m']);
+ bar(8,13,18,'k');bar(8,14,18,'m');for(const y of [15,16])A.push([9,y,'k'],[24,y,'k']);
+ A.push([7,17,'k'],[8,17,'k'],[25,17,'k'],[26,17,'k'],[5,18,'k'],[6,18,'k'],[27,18,'k'],[28,18,'k'],[4,19,'k'],[29,19,'k']);
+ for(let y=20;y<44;y++)A.push([3,y,'k'],[30,y,'k'],[4,y,'g'],[29,y,'g']);bar(4,44,26,'k');
+ A.push([7,19,'g'],[8,18,'g'],[9,18,'g'],[6,20,'g'],[6,21,'g']);
+ [...String(Y)].forEach((d,i)=>put(DIG[d],32+i*4,14,'k'));put(DIA,34,21,'p');put(DIA,43,22,'m');
+ put(CAT,33,26,'m');
+ const n=list.length,[w,h,pat]=n<=48?[4,3,'#..#|.##.|....']:n<=96?[3,2,'#.#|.#.']:n<=288?[2,1,'#.']:[1,1,'.'],per=24/w;
+ const N=list.slice(-576).map((o,i)=>{const r=Math.floor(i/per),x=5+(r%2?per-1-i%per:i%per)*w,y=44-h*(r+1),q=[];
+  pat.split('|').forEach((s,j)=>[...s].forEach((v,k)=>q.push([x+k,y+j,v==='#'?o.c.toUpperCase():o.c])));return `<g class="${o.id===dropId?'drop':''}">${cells(q)}</g>`}).join('');
+ let L='';for(let i=0;i<=48;i++)L+=`<path d="M${i*10} 0V560" stroke-width="${i%10?.7:1.6}"/>`;for(let i=0;i<=56;i++)L+=`<path d="M0 ${i*10}H480" stroke-width="${i%10?.7:1.6}"/>`;
+ $('chart').innerHTML=`<g shape-rendering="crispEdges">${cells(A)}${N}</g><g stroke="#26363f" stroke-opacity=".5">${L}</g>`;
+ $('chart').setAttribute('aria-label',`쪽지 ${n}장이 담긴 십자수 도안 유리병과 고양이`);
+}
+const card=o=>`<article class="note" style="--c:var(--${o.c})"><span>${E(nice(o.date))}</span>${o.to?`<span>${E(o.to)}에게</span>`:''}${o.photo?`<img src="${E(pics.get(o.photo)||'')}" alt="이달의 사진" loading="lazy">`:''}${o.text?`<p>${E(o.text)}</p>`:''}${[['l1','이달의 노래'],['l2','새로 알게 된 것'],['l3','다음 달엔 덜 할 것']].map(([k,t])=>o[k]?`<div>${t}<p>${E(o[k])}</p></div>`:'').join('')}</article>`;
+function render(){
+ const t=day(),now=new Date,Y=yOf(t),mine=notes.filter(o=>o.y===Y);
+ const left=Math.round((new Date(Y,11,31)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+ $('yr').textContent=Y;$('dday').textContent=left?`여는 날까지 ${left}일`:'오늘 여는 날이에요';
+ const lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()===now.getDate();
+ $('sub').textContent=lastDay?'이달의 마지막 날이에요. 흰 쪽지에 사진 한 장 넣어요.':'하루에 한 장, 색실을 골라 넣어요.';
+ const ys=[...new Set(notes.map(o=>o.y))].filter(y=>t>=y+'-12-31').sort();
+ $('past').innerHTML=ys.map(y=>`<button type="button" class="go" data-y="${y}">${openY===y?`${y} 타임캡슐 닫기`:`${y} 타임캡슐 열기`}</button>`).join('');
+ if(!ys.includes(openY))openY=0;
+ const drawing=openY&&!done,cur=drawing&&notes.find(o=>o.id===seen.findLast(i=>notes.some(n=>n.id===i)));
+ drawing?chart(rest(),openY):chart(mine,Y);
+ $('form').hidden=!!drawing;$('draw').hidden=!drawing;$('opened').hidden=!openY||!done;
+ if(drawing){const left=rest().length,all=notes.filter(o=>o.y===openY).length;
+  $('draw').innerHTML=`<h2>${all}장 중 ${all-left}번째 쪽지</h2><progress max="${all}" value="${all-left}" aria-label="뽑은 쪽지"></progress>${cur?card(cur).replace('class="note"',`class="note${fresh?' fresh':''}"`):''}<div class="row"><button type="button" class="go" data-a="next">${left?'다음 쪽지 뽑기':'색깔별로 정리하기'}</button>${left?'<button type="button" data-a="all">한 번에 다 펼치기</button>':''}</div>`;fresh=false}else $('draw').innerHTML='';
+ $('opened').innerHTML=openY&&done?K.map(k=>{const L=notes.filter(o=>o.y===openY&&o.c===k).sort((a,b)=>a.date<b.date?-1:1);return L.length?`<h2>${C[k].n}, ${C[k].t} ${L.length}장</h2><div class="notes">${L.map(card).join('')}</div>`:''}).join('')+'<button type="button" data-a="again">처음부터 다시 뽑기</button>':'';
+ $('undo').hidden=!!edit||!latest();
+}
+async function shrink(f){
+ const u=URL.createObjectURL(f);
+ try{const i=new Image;i.src=u;await i.decode();const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),v=document.createElement('canvas');v.width=Math.max(1,i.naturalWidth*k);v.height=Math.max(1,i.naturalHeight*k);v.getContext('2d').drawImage(i,0,0,v.width,v.height);
+  return await new Promise((r,j)=>v.toBlob(b=>b?r(b):j(Error()),'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}
+}
+const fail=e=>say(e?.name==='QuotaExceededError'?'저장 공간이 가득 찼어요. 쪽지는 아직 여기 있으니 복사해 두세요.':'넣지 못했어요. 적은 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.');
+
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){c=k;hi=0;paint();say('')}};
+$('hint').onclick=()=>{const h=C[c].h;hi=(hi+1)%h.length;say(h[hi])};
+$('cancel').onclick=()=>{clear();say('')};
+$('date').oninput=()=>touched=true;
+$('photo').onchange=e=>{if(e.target.files[0]){file=e.target.files[0];photo()}};
+$('form').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const v=i=>$(i).value.trim(),d=touched&&$('date').value||day();
+ if(c==='w'?!(file||oldPhoto||v('l1')||v('l2')||v('l3')):!v('txt'))return say(c==='w'?'사진이나 한 줄은 넣어 주세요.':'한 줄만 적어 주세요.');
+ if(d>day())return say('아직 오지 않은 날짜예요.');
+ if(!col||!ready)return say('아직 저장소에 연결되지 않았어요. 잠시 뒤 다시 눌러 주세요.');
+ busy=true;$('save').disabled=true;say('넣는 중');
+ let up=null;
+ try{
+  const old=edit&&notes.find(o=>o.id===edit),o={y:yOf(d),date:d,c,at:old?old.at:Date.now()};
+  if(c==='w'){for(const k of ['l1','l2','l3'])if(v(k))o[k]=v(k);
+   if(file){if(!assets)throw Error();let b;try{b=await shrink(file)}catch{say('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요.');return}up=(await assets.upload(b)).id}
+   if(up||oldPhoto)o.photo=up||oldPhoto}
+  else{o.text=v('txt');if(c==='s'&&v('to'))o.to=v('to')}
+  const ref=edit?col.doc(edit):col.doc();dropId=ref.id;await ref.set(o);
+  if(old?.photo&&old.photo!==o.photo)assets?.delete(old.photo).catch(()=>{});
+  clear();say(`${C[c].n} 쪽지를 넣었어요.`);
+ }catch(x){dropId=null;if(up)assets?.delete(up).catch(()=>{});fail(x)}
+ finally{busy=false;$('save').disabled=false}
+};
+$('undo').onclick=()=>{const o=latest();if(!o)return;clear();edit=o.id;c=o.c;touched=true;$('date').value=o.date;$('txt').value=o.text||'';for(const k of ['to','l1','l2','l3'])$(k).value=o[k]||'';oldPhoto=o.photo||null;photo();paint();say('')};
+$('del').onclick=async()=>{const o=notes.find(n=>n.id===edit);if(!o)return clear();if(!sure){sure=true;$('del').textContent='정말 버릴까요?';return}
+ if(busy)return;busy=true;try{await col.doc(o.id).delete();if(o.photo)assets?.delete(o.photo).catch(()=>{});clear();say('쪽지를 버렸어요.')}catch{say('버리지 못했어요. 다시 눌러 주세요.')}finally{busy=false}};
+$('past').onclick=e=>{const y=+e.target.dataset.y;if(y){openY=openY===y?0:y;if(openY){load(y);if(!done&&!seen.some(i=>notes.some(n=>n.id===i)))pull()}render();if(openY)go()}};
+const go=()=>$(done?'opened':'draw').scrollIntoView({block:done?'start':'nearest'});
+const act=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='next')pull();else if(a==='all'){done=true;keep()}else{seen=[];done=false;pull()}render();go();$('draw').querySelector('.go')?.focus({preventScroll:true})};
+$('draw').onclick=$('opened').onclick=act;
+setInterval(()=>{if(day()!==last){last=day();if(!touched)$('date').value=last;render()}},3e4);
+async function start(){
+ clear();render();
+ $('ios').hidden=!(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
+ try{col=assets=store(await openDB());
+  await col.watch(L=>{ready=true;notes=L.map(([id,v])=>({...v,id})).filter(o=>o.c in C&&typeof o.date==='string').sort((a,b)=>a.at-b.at);render()});
+  navigator.storage?.persist?.().catch(()=>{});
+ }catch{say('이 브라우저에서는 쪽지를 저장할 수 없어요. 시크릿 모드라면 일반 창에서 열어 주세요.')}
+}
+const b64=buf=>{let t='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)};
+const bsay=t=>$('bmsg').textContent=t;
+$('out').onclick=async()=>{if(!ready)return;if(!notes.length)return bsay('아직 백업할 쪽지가 없어요.');
+ try{const P=(await col.all('photos')).map(([id,v])=>({id,type:v.type,data:b64(v.buf)}));
+  const u=URL.createObjectURL(new Blob([JSON.stringify({app:'time-capsule',v:1,notes,photos:P})],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download=`time-capsule-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);bsay(`쪽지 ${notes.length}장을 백업 파일로 만들었어요.`)}catch{bsay('백업하지 못했어요. 다시 눌러 주세요.')}};
+$('in').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready)return;
+ try{const d=JSON.parse(await f.text());if(d.app!=='time-capsule'||!Array.isArray(d.notes))throw 0;
+  const str=(v,n)=>typeof v==='string'&&v?v.slice(0,n):undefined,had=new Set(notes.map(o=>o.id));let n=0;
+  for(const p of d.photos||[])if(str(p.id,99)&&/^image\/(jpeg|png|webp)$/.test(p.type)&&!pics.has(p.id))await col.put('photos',p.id,{type:p.type,buf:Uint8Array.from(atob(p.data),c=>c.charCodeAt(0)).buffer});
+  for(const o of d.notes){if(!str(o.id,99)||had.has(o.id)||!Object.hasOwn(C,o.c)||!/^\d{4}-\d{2}-\d{2}$/.test(o.date))continue;
+   const v={y:yOf(o.date),date:o.date,c:o.c,at:Number(o.at)||0};for(const [k,m] of [['text',3000],['to',60],['l1',200],['l2',300],['l3',300],['photo',99]])if(str(o[k],m))v[k]=str(o[k],m);
+   await col.put('notes',o.id,v);n++}
+  await col.changed();bsay(n?`쪽지 ${n}장을 불러왔어요.`:'새로 불러올 쪽지가 없어요. 이미 다 들어 있어요.')}catch{bsay('타임캡슐 백업 파일이 아니거나 파일이 손상됐어요.')}};
+start();
+}
+</script>
+</body></html>
